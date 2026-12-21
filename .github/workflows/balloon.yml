@@ -1,0 +1,39 @@
+name: Lima macOS arm64
+on:
+  push:
+    branches: [balloon-v2.3.1]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      GOTOOLCHAIN: local
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+      with:
+        go-version: stable
+    - name: Build Darwin arm64 archives
+      run: |
+        test "$(uname -m)" = arm64
+        make artifact-darwin-arm64 VERSION="v2.3.1-balloon.${GITHUB_SHA:0:8}"
+    - name: Verify packaged limactl and checksum archives
+      run: |
+        cd _artifacts
+        tar -xzf lima-2.3.1-balloon.*-Darwin-*.tar.gz -C "$RUNNER_TEMP" ./bin/limactl
+        bin="$RUNNER_TEMP/bin/limactl"
+        lipo -verify_arch arm64 "$bin"
+        codesign --verify "$bin"
+        "$bin" --version | grep -F "2.3.1-balloon.${GITHUB_SHA:0:8}"
+        shasum -a 256 *.tar.gz | tee SHA256SUMS
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: lima-macos-arm64
+        path: _artifacts/
+        if-no-files-found: error
