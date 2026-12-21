@@ -21,7 +21,7 @@ jobs:
         go-version: stable
     - name: Build Darwin arm64 archives
       run: |
-        make artifact-darwin-arm64 VERSION="v2.3.1-balloon.${GITHUB_SHA:0:8}"
+        CGO_ENABLED=1 make artifact-darwin-arm64 VERSION="v2.3.1-balloon.${GITHUB_SHA:0:8}"
     - name: Verify packaged limactl and checksum archives
       run: |
         cd _artifacts
