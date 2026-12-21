@@ -97,6 +97,8 @@ type LimaVzDriver struct {
 	rosettaEnabled  bool
 	rosettaBinFmt   bool
 	diskImageFormat image.Type
+	memoryBalloon   bool
+	stopBalloon     context.CancelFunc
 
 	machine                    *virtualMachineWrapper
 	waitSSHLocalPortAccessible <-chan any
@@ -153,6 +155,7 @@ func (l *LimaVzDriver) Configure(_ context.Context, inst *limatype.Instance) (*d
 			l.rosettaEnabled = *vzOpts.Rosetta.Enabled
 		}
 	}
+	l.memoryBalloon = vzOpts.MemoryBalloon && *inst.Config.OS == limatype.LINUX
 	if vzOpts.Rosetta.BinFmt != nil {
 		l.rosettaBinFmt = *vzOpts.Rosetta.BinFmt
 	}
@@ -537,6 +540,9 @@ func (l *LimaVzDriver) requestStopViaSSH(ctx context.Context) error {
 const gracefulStopTimeout = 30 * time.Second
 
 func (l *LimaVzDriver) Stop(ctx context.Context) error {
+	if l.stopBalloon != nil {
+		l.stopBalloon()
+	}
 	logrus.Info("Shutting down VZ")
 	defer l.removePIDFile()
 
@@ -677,7 +683,11 @@ func (l *LimaVzDriver) ForwardGuestAgent(_ context.Context) bool {
 	return l.vSockPort == 0 && l.virtioPort == ""
 }
 
-func (l *LimaVzDriver) AdditionalSetupForSSH(_ context.Context) error {
+func (l *LimaVzDriver) AdditionalSetupForSSH(ctx context.Context) error {
 	<-l.waitSSHLocalPortAccessible
+	if l.memoryBalloon {
+		ctx, l.stopBalloon = context.WithCancel(ctx)
+		go l.runBalloon(ctx)
+	}
 	return nil
 }

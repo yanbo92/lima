@@ -128,6 +128,7 @@ type QEMUOpts struct {
 }
 
 type VZOpts struct {
+	MemoryBalloon   bool        `yaml:"memoryBalloon,omitempty" json:"memoryBalloon,omitempty"`
 	Rosetta         Rosetta     `yaml:"rosetta,omitempty" json:"rosetta,omitempty"`
 	DiskImageFormat *image.Type `yaml:"diskImageFormat,omitempty" json:"diskImageFormat,omitempty" jsonschema:"nullable"`
 }

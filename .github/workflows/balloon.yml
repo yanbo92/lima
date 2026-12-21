@@ -19,6 +19,8 @@ jobs:
     - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
       with:
         go-version: stable
+    - name: Test VZ driver and configuration
+      run: go test ./pkg/driver/vz ./pkg/limayaml
     - name: Build Darwin arm64 archives
       run: |
         CGO_ENABLED=1 make artifact-darwin-arm64 VERSION="v2.3.1-balloon.${GITHUB_SHA:0:8}"
