@@ -27,7 +27,7 @@ jobs:
         cd _artifacts
         tar -xzf lima-2.3.1-balloon.*-Darwin-*.tar.gz -C "$RUNNER_TEMP" ./bin/limactl
         bin="$RUNNER_TEMP/bin/limactl"
-        lipo -verify_arch arm64 "$bin"
+        lipo "$bin" -verify_arch arm64
         codesign --verify "$bin"
         go version -m "$bin" | grep -F "2.3.1-balloon.${GITHUB_SHA:0:8}"
         shasum -a 256 *.tar.gz | tee SHA256SUMS
